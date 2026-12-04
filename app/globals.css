@@ -373,3 +373,89 @@ th{background:#111722;color:#91a0b2}th,td,.info-line,.table-footer{border-color:
   .voucher-pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .voucher-pagination > span { min-block-size: 2.5em; }
 }
+
+.miner-panel { margin-top: 28px; }
+.miner-panel h2 { margin: 0; font-size: clamp(20px, 3vw, 26px); line-height: 1.15; }
+.miner-h100-headline { display: block; margin-top: 5px; color: #8fd8e8; }
+.miner-status { justify-content: flex-end; }
+.miner-status p { display: flex; align-items: center; gap: 6px; }
+.miner-status time { color: #9aaac1; }
+.miner-stale { color: #ffc17f; }
+.miner-stale:empty { display: none; }
+.miner-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--border);
+}
+.miner-metric {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 15px 18px;
+}
+.miner-metric + .miner-metric { border-left: 1px solid var(--border); }
+.miner-metric dt { color: #c5d0e0; font-size: 12px; }
+.miner-metric dd { margin: 4px 0 0; }
+.miner-metric dd strong { display: block; font: 600 23px 'IBM Plex Mono', monospace; }
+.miner-metric dd span { display: block; margin-top: 4px; color: #9aaac1; font-size: 11px; }
+.miner-icon { flex: none; padding: 8px; border-radius: 4px; color: #5bd9e9; background: #103745; }
+.miner-icon-idle { color: #8ab1f0; background: #263958; }
+.miner-icon-other { color: #a9b7ca; background: #30394a; }
+.miner-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 16px 18px;
+}
+.miner-overview-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; }
+.miner-overview-heading h3 { margin: 0; }
+.miner-overview-heading span, .miner-overview p { color: #a9b8cb; font-size: 12px; }
+.miner-overview .miner-idle-power {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  margin-top: 10px;
+}
+.miner-idle-power strong { color: #eaf4ff; }
+.miner-meter { display: flex; overflow: hidden; height: 9px; margin-block: 9px 7px; border-radius: 2px; background: #101724; }
+.miner-meter > span { flex-basis: 0; }
+.miner-meter > span:only-child { flex-basis: auto; }
+.miner-meter-working { background: #05bed9; }
+.miner-meter-idle { background: #558bc5; }
+.miner-meter-other { background: #455670; }
+.miner-rankings { border-top: 1px solid var(--border); }
+.miner-rankings summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  color: #c8d4e5;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.miner-rankings summary::-webkit-details-marker { display: none; }
+.miner-rankings[open] summary svg { transform: rotate(180deg); }
+.miner-rankings th[scope="row"] { background: transparent; font-size: 11px; letter-spacing: 0; }
+.miner-empty { padding: 0 18px 12px; font-size: 12px; }
+.miner-note { align-items: flex-start; }
+.miner-references { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
+.miner-references a { display: inline-flex; align-items: center; gap: 4px; color: #a8d7e4; }
+.miner-references a:hover { text-decoration: underline; }
+@media (max-width: 800px) {
+  .miner-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .miner-metric:nth-child(3) { border-left: 0; }
+  .miner-metric:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .miner-panel .panel-top { flex-wrap: wrap; gap: 10px; }
+  .miner-status { justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .miner-metric { padding: 12px; gap: 8px; }
+  .miner-metric dd strong { font-size: 18px; }
+  .miner-icon { padding: 6px; }
+  .miner-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

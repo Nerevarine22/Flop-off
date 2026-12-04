@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { FeeBreakdownPanel } from '@/components/fee-breakdown-panel';
+import { MinerActivityPanel } from '@/components/miner-activity-panel';
 import { PrimaryFee } from '@/components/primary-fee';
 import { VoucherDistribution } from '@/components/voucher-distribution';
 import type { ChannelOpeningFee } from '@/lib/data';
@@ -76,6 +77,7 @@ export default function Page() {
         </div>
         <PrimaryFee fee={fee} multiplier={live?.multiplier} loading={loading} />
         <FeeBreakdownPanel />
+        <MinerActivityPanel />
         <VoucherDistribution />
         <footer>
           <div className="footer-brand"><Mark /><span>FLOP <small>TESTNET ANALYTICS</small></span></div>
