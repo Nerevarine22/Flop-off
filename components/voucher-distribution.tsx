@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, LoaderCircle, Search } from 'lucide-react';
-import { formatVouchers, VOUCHER_CATEGORIES, type VoucherCategory, type VoucherView, type VoucherWalletRow } from '@/lib/vouchers';
+import { formatVouchers, VOUCHER_CATEGORIES, type VoucherCategory, type VoucherView } from '@/lib/vouchers';
 
 const integer = new Intl.NumberFormat('en-US');
 const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
@@ -20,10 +20,10 @@ function WalletBalance({ raw }: { raw: string }) {
   return <span title={formatVouchers(raw)}>{formatVouchers(raw, 6)}</span>;
 }
 
-function WalletLink({ wallet }: { wallet: VoucherWalletRow }) {
+function WalletLink({ address }: { address: string }) {
   return (
-    <a className="voucher-address" href={EXPLORER + '/account/' + wallet.address} target="_blank" rel="noreferrer">
-      {wallet.address}<ArrowUpRight size={14} aria-hidden="true" />
+    <a className="voucher-address" href={EXPLORER + '/account/' + address} target="_blank" rel="noreferrer">
+      <span>{address}</span><ArrowUpRight size={14} aria-hidden="true" />
     </a>
   );
 }
@@ -38,7 +38,8 @@ export function VoucherDistribution() {
   const [result, setResult] = useState<{ view: VoucherView; query: string } | null>(null);
   const tableRegion = useRef<HTMLDivElement>(null);
   const data = result?.view.category === category ? result.view : null;
-  const search = result?.query === wallet ? data?.search : null;
+  const searchView = result?.query === wallet ? result.view : null;
+  const search = searchView?.search;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -187,19 +188,36 @@ export function VoucherDistribution() {
         <div className="voucher-toolbar">
           <h3>Holder leaderboard</h3>
           <form onSubmit={submitSearch} className="voucher-search">
-            <input type="search" aria-label="Wallet address" placeholder="Search SS58 or 0x address"
+            <input type="search" aria-label="Wallet address" placeholder="Search all voucher categories"
               value={entry} onChange={event => setEntry(event.target.value)} maxLength={80} />
             <button type="submit"><Search size={15} aria-hidden="true" /> Find</button>
           </form>
         </div>
         {wallet && (
           <div className="voucher-search-result" role="status">
-            {search?.status === 'found' ? (
-              <><span>Rank <strong>#{integer.format(search.wallet.rank)}</strong></span>
-                <span><WalletBalance raw={search.wallet.balance} /> vouchers</span>
-                <span>{showPercent(search.wallet.percentile)} percentile</span>
-                <WalletLink wallet={search.wallet} /></>
-            ) : search?.status === 'missing' ? 'No positive balance for this wallet in this category.'
+            {searchView && (search?.status === 'found' || search?.status === 'missing') ? (
+              <>
+                <div className="voucher-search-heading">
+                  <WalletLink address={search.address} />
+                  <span>Balances at finalized block #{integer.format(searchView.block)}</span>
+                </div>
+                <dl className="voucher-search-balances">
+                  {search.balances.map(balance => (
+                    <div key={balance.category}>
+                      <dt>{VOUCHER_CATEGORIES.find(item => item.id === balance.category)?.label}</dt>
+                      <dd>
+                        <strong><WalletBalance raw={balance.balance} /></strong> vouchers
+                        {balance.rank != null && balance.percentile != null && (
+                          <span className="voucher-search-rank">
+                            Rank #{integer.format(balance.rank)} · {showPercent(balance.percentile)} percentile
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            )
               : search?.status === 'invalid' ? 'Enter a valid SS58 or 32-byte hex address.'
               : state === 'error' ? 'Wallet lookup unavailable.' : 'Looking up wallet…'}
           </div>
@@ -214,7 +232,7 @@ export function VoucherDistribution() {
             {rows.map(item => (
               <tr key={item.address}>
                 <th scope="row">#{integer.format(item.rank)}</th>
-                <td><WalletLink wallet={item} /></td>
+                <td><WalletLink address={item.address} /></td>
                 <td><WalletBalance raw={item.balance} /></td>
                 <td>{showPercent(item.share)}</td>
               </tr>

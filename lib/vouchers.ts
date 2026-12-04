@@ -17,6 +17,18 @@ export interface VoucherWalletRow {
   percentile: number;
 }
 
+interface VoucherWalletCategoryBalance {
+  category: VoucherCategory;
+  balance: string;
+  rank: number | null;
+  percentile: number | null;
+}
+
+interface VoucherWalletSearchResult {
+  address: string;
+  balances: VoucherWalletCategoryBalance[];
+}
+
 export interface VoucherSummary {
   assetId: string;
   total: string;
@@ -38,7 +50,10 @@ export interface VoucherView {
   wallets: VoucherWalletRow[];
   page: number;
   pages: number;
-  search: { status: 'found'; wallet: VoucherWalletRow } | { status: 'invalid' | 'missing' } | null;
+  search: ({ status: 'found'; wallet: VoucherWalletRow } & VoucherWalletSearchResult)
+    | ({ status: 'missing' } & VoucherWalletSearchResult)
+    | { status: 'invalid' }
+    | null;
 }
 
 export function formatVouchers(raw: string, fractionDigits = VOUCHER_DECIMALS) {

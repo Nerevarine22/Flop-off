@@ -4,7 +4,7 @@ import { scanFinalizedVouchers, type FinalizedVouchers } from '@/lib/finalized-v
 import {
   acquireVoucherScanLease, deserializeVoucherSnapshot, readVoucherSnapshot, saveVoucherSnapshot,
 } from '@/lib/voucher-snapshot-store';
-import { VOUCHER_CATEGORIES, voucherShare, type VoucherView, type VoucherWalletRow } from '@/lib/vouchers';
+import { VOUCHER_CATEGORIES, voucherShare, type VoucherIndex, type VoucherView, type VoucherWalletRow } from '@/lib/vouchers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -121,27 +121,45 @@ export async function GET(request: NextRequest) {
   const pages = Math.max(1, Math.ceil(index.wallets.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pages);
   const offset = (page - 1) * PAGE_SIZE;
-  function walletRow(wallet: typeof index.wallets[number], position: number): VoucherWalletRow {
+  function walletRow(ranking: VoucherIndex, position: number): VoucherWalletRow {
+    const wallet = ranking.wallets[position];
     return {
       rank: position + 1,
       address: encodeAddress(wallet.id, 42),
       balance: wallet.amount.toString(),
-      share: voucherShare(wallet.amount, index.summary.total),
+      share: voucherShare(wallet.amount, ranking.summary.total),
       percentile: wallet.percentile,
     };
   }
 
   let search: VoucherView['search'] = null;
   if (query) {
+    let bytes: Uint8Array | undefined;
     try {
-      const bytes = decodeAddress(query);
-      if (bytes.length !== 32) throw new Error('Expected an AccountId32 address');
-      const id = '0x' + Buffer.from(bytes).toString('hex');
-      const position = index.ranks.get(id);
-      search = position === undefined ? { status: 'missing' }
-        : { status: 'found', wallet: walletRow(index.wallets[position], position) };
+      bytes = decodeAddress(query);
     } catch {
+      // A malformed address does not have a balance or rank.
+    }
+    if (bytes?.length !== 32) {
       search = { status: 'invalid' };
+    } else {
+      const account = '0x' + Buffer.from(bytes).toString('hex');
+      const address = encodeAddress(bytes, 42);
+      const matches = VOUCHER_CATEGORIES.map(({ id }) => {
+        const ranking = snapshot.categories[id];
+        const position = ranking.ranks.get(account);
+        return { category: id, wallet: position === undefined ? null : walletRow(ranking, position) };
+      });
+      const balances = matches.map(({ category: id, wallet }) => ({
+        category: id,
+        balance: wallet?.balance ?? '0',
+        rank: wallet?.rank ?? null,
+        percentile: wallet?.percentile ?? null,
+      }));
+      const preferred = matches.find(match => match.category === category.id)?.wallet
+        ?? matches.find(match => match.wallet)?.wallet;
+      search = preferred ? { status: 'found', address, balances, wallet: preferred }
+        : { status: 'missing', address, balances };
     }
   }
 
@@ -153,7 +171,7 @@ export async function GET(request: NextRequest) {
     refreshing,
     refreshFailed,
     summary: index.summary,
-    wallets: index.wallets.slice(offset, offset + PAGE_SIZE).map((wallet, position) => walletRow(wallet, offset + position)),
+    wallets: index.wallets.slice(offset, offset + PAGE_SIZE).map((_, position) => walletRow(index, offset + position)),
     page,
     pages,
     search,
