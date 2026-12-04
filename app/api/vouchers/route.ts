@@ -1,32 +1,105 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { decodeAddress, encodeAddress } from '@polkadot/util-crypto';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { scanFinalizedVouchers, type FinalizedVouchers } from '@/lib/finalized-vouchers';
+import {
+  acquireVoucherScanLease, deserializeVoucherSnapshot, readVoucherSnapshot, saveVoucherSnapshot,
+} from '@/lib/voucher-snapshot-store';
 import { VOUCHER_CATEGORIES, voucherShare, type VoucherView, type VoucherWalletRow } from '@/lib/vouchers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 const headers = { 'Cache-Control': 'no-store' };
 const MAX_AGE_MS = 60 * 60_000;
 const RETRY_MS = 60_000;
+const STORE_POLL_MS = 8_000;
 const PAGE_SIZE = 10;
 let cached: FinalizedVouchers | undefined;
-let scanning: Promise<void> | undefined;
-let failedAt: number | undefined;
+let version: string | undefined;
+let hydrating: Promise<void> | undefined;
+let nextStorageCheck = 0;
+let scanning = false;
+let otherInstanceScanning = false;
+let nextScan = 0;
+let refreshFailed = false;
 
-function refreshSnapshot() {
-  if (scanning || (cached && Date.now() < cached.scannedAt + MAX_AGE_MS) ||
-    (failedAt !== undefined && Date.now() < failedAt + RETRY_MS)) return;
-
-  scanning = scanFinalizedVouchers()
-    .then(snapshot => { cached = snapshot; failedAt = undefined; })
-    .catch(error => {
-      failedAt = Date.now();
-      console.error('Finalized voucher scan failed:', error);
-    })
-    .finally(() => { scanning = undefined; });
+function isFresh() {
+  return cached !== undefined && Date.now() < cached.scannedAt + MAX_AGE_MS;
 }
 
-export function GET(request: NextRequest) {
+async function restoreSnapshot() {
+  const saved = await readVoucherSnapshot(version);
+  if (!saved) return;
+  version = saved.version;
+  let snapshot: FinalizedVouchers;
+  try {
+    snapshot = deserializeVoucherSnapshot(saved.content);
+  } catch (error) {
+    console.warn('Ignoring invalid saved voucher snapshot:', error);
+    return;
+  }
+  if (!cached || (snapshot.block >= cached.block && snapshot.scannedAt >= cached.scannedAt)) {
+    cached = snapshot;
+    refreshFailed = false;
+    otherInstanceScanning = false;
+  }
+}
+
+async function loadInitialSnapshot() {
+  if (cached) return;
+  if (hydrating) return hydrating;
+  if (Date.now() < nextStorageCheck) return;
+  nextStorageCheck = Date.now() + STORE_POLL_MS;
+  hydrating = restoreSnapshot().catch(error => {
+    refreshFailed = true;
+    otherInstanceScanning = false;
+    nextScan = Date.now() + RETRY_MS;
+    console.error('Saved voucher snapshot unavailable:', error);
+  }).finally(() => { hydrating = undefined; });
+  return hydrating;
+}
+
+function refreshSnapshot() {
+  if (scanning || isFresh() || Date.now() < nextScan) return;
+  scanning = true;
+
+  after(async () => {
+    let release: (() => Promise<void>) | null = null;
+    try {
+      release = await acquireVoucherScanLease();
+      if (!release) {
+        otherInstanceScanning = true;
+        nextScan = Date.now() + STORE_POLL_MS;
+        return;
+      }
+      otherInstanceScanning = false;
+
+      // A different instance might have saved a complete snapshot before this lease was acquired.
+      await restoreSnapshot();
+      if (isFresh()) return;
+
+      const snapshot = await scanFinalizedVouchers();
+      if (cached && snapshot.block < cached.block) throw new Error('Voucher finalized block moved backwards');
+      version = await saveVoucherSnapshot(snapshot);
+      cached = snapshot;
+      refreshFailed = false;
+    } catch (error) {
+      otherInstanceScanning = false;
+      refreshFailed = true;
+      nextScan = Date.now() + RETRY_MS;
+      console.error('Finalized voucher refresh failed:', error);
+    } finally {
+      try {
+        await release?.();
+      } finally {
+        scanning = false;
+      }
+    }
+  });
+}
+
+export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const category = VOUCHER_CATEGORIES.find(item => item.id === (params.get('category') ?? 'agent'));
   const query = (params.get('wallet') ?? '').trim();
@@ -35,10 +108,12 @@ export function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid category, wallet or page' }, { status: 400, headers });
   }
 
+  await loadInitialSnapshot();
   refreshSnapshot();
   const snapshot = cached;
+  const refreshing = scanning || otherInstanceScanning;
   if (!snapshot) {
-    if (scanning) return NextResponse.json({ status: 'indexing' }, { status: 202, headers });
+    if (refreshing) return NextResponse.json({ status: 'indexing' }, { status: 202, headers });
     return NextResponse.json({ error: 'Finalized voucher data is unavailable' }, { status: 503, headers });
   }
 
@@ -49,7 +124,7 @@ export function GET(request: NextRequest) {
   function walletRow(wallet: typeof index.wallets[number], position: number): VoucherWalletRow {
     return {
       rank: position + 1,
-      address: snapshot!.registry.createType('AccountId32', wallet.id).toString(),
+      address: encodeAddress(wallet.id, 42),
       balance: wallet.amount.toString(),
       share: voucherShare(wallet.amount, index.summary.total),
       percentile: wallet.percentile,
@@ -59,8 +134,9 @@ export function GET(request: NextRequest) {
   let search: VoucherView['search'] = null;
   if (query) {
     try {
-      if (!/^(?:0x[\da-f]{64}|[1-9A-HJ-NP-Za-km-z]{45,50})$/i.test(query)) throw new Error('Invalid wallet');
-      const id = snapshot.registry.createType('AccountId32', query).toHex();
+      const bytes = decodeAddress(query);
+      if (bytes.length !== 32) throw new Error('Expected an AccountId32 address');
+      const id = '0x' + Buffer.from(bytes).toString('hex');
       const position = index.ranks.get(id);
       search = position === undefined ? { status: 'missing' }
         : { status: 'found', wallet: walletRow(index.wallets[position], position) };
@@ -74,8 +150,8 @@ export function GET(request: NextRequest) {
     block: snapshot.block,
     hash: snapshot.hash,
     updatedAt: new Date(snapshot.scannedAt).toISOString(),
-    refreshing: !!scanning,
-    refreshFailed: failedAt !== undefined,
+    refreshing,
+    refreshFailed,
     summary: index.summary,
     wallets: index.wallets.slice(offset, offset + PAGE_SIZE).map((wallet, position) => walletRow(wallet, offset + position)),
     page,

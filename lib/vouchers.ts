@@ -5,6 +5,7 @@ export const VOUCHER_CATEGORIES = [
 ] as const;
 
 export type VoucherCategory = typeof VOUCHER_CATEGORIES[number]['id'];
+export const VOUCHER_GENESIS_HASH = '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800';
 export const VOUCHER_DECIMALS = 18;
 const SCALE = 10n ** BigInt(VOUCHER_DECIMALS);
 

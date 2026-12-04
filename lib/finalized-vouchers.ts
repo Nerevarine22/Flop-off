@@ -1,9 +1,7 @@
 import { ApiPromise, WsProvider } from '@polkadot/api';
-import type { Registry } from '@polkadot/types/types';
-import { buildVoucherIndex, VOUCHER_CATEGORIES, VOUCHER_DECIMALS, type VoucherCategory, type VoucherIndex } from './vouchers';
+import { buildVoucherIndex, VOUCHER_CATEGORIES, VOUCHER_DECIMALS, VOUCHER_GENESIS_HASH, type VoucherCategory, type VoucherIndex } from './vouchers';
 
 const RPC = 'wss://testnet.flop.network';
-const GENESIS = '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800';
 const VOUCHER_ATOMIC_UNIT = '0xa4f71395c7df9b31061c60092c18b4a2385c1163a7a6cb435c9626300c418d72';
 const HASH = /^0x[\da-f]{64}$/;
 const BATCH = 1000;
@@ -14,7 +12,6 @@ export interface FinalizedVouchers {
   block: number;
   hash: string;
   scannedAt: number;
-  registry: Registry;
   categories: Record<VoucherCategory, VoucherIndex>;
 }
 
@@ -113,7 +110,7 @@ export async function scanFinalizedVouchers(): Promise<FinalizedVouchers> {
       }),
     ]);
     clearTimeout(initTimer);
-    if (api.genesisHash.toHex() !== GENESIS || api.registry.chainSS58 !== 42 ||
+    if (api.genesisHash.toHex() !== VOUCHER_GENESIS_HASH || api.registry.chainSS58 !== 42 ||
       api.registry.chainDecimals[0] !== VOUCHER_DECIMALS) throw new Error('Unexpected FLOP Testnet identity');
 
     const head = await api.rpc.chain.getFinalizedHead();
@@ -151,7 +148,7 @@ export async function scanFinalizedVouchers(): Promise<FinalizedVouchers> {
 
     const state = (await campaign()).toJSON() as { active?: Activation; closed?: { activation: Activation } };
     const deployment = (state?.active ?? state?.closed?.activation)?.deployment;
-    if (deployment?.environment !== 'Testnet' || deployment.genesis !== GENESIS ||
+    if (deployment?.environment !== 'Testnet' || deployment.genesis !== VOUCHER_GENESIS_HASH ||
       deployment.instruments.length !== VOUCHER_CATEGORIES.length ||
       new Set(deployment.instruments).size !== deployment.instruments.length ||
       !deployment.instruments.every(id => HASH.test(id))) throw new Error('Unknown Testnet voucher campaign');
@@ -160,7 +157,7 @@ export async function scanFinalizedVouchers(): Promise<FinalizedVouchers> {
       const [descriptorValue, assetValue] = await Promise.all([instruments(id), assets(id)]);
       const descriptor = descriptorValue.toJSON() as unknown as Descriptor | null;
       const asset = assetValue.toJSON() as unknown as Asset | null;
-      if (!descriptor || !asset || descriptor.atomicUnit !== VOUCHER_ATOMIC_UNIT || descriptor.genesis !== GENESIS ||
+      if (!descriptor || !asset || descriptor.atomicUnit !== VOUCHER_ATOMIC_UNIT || descriptor.genesis !== VOUCHER_GENESIS_HASH ||
         descriptor.campaign !== deployment.campaign || descriptor.network !== deployment.network ||
         descriptor.policy !== deployment.policy || !Number.isSafeInteger(asset.accounts) || asset.accounts < 0) {
         throw new Error('Unverified Testnet voucher instrument');
@@ -180,7 +177,7 @@ export async function scanFinalizedVouchers(): Promise<FinalizedVouchers> {
       categories[category.id] = buildVoucherIndex(definition.id, amounts, definition.supply);
     }
 
-    return { block: header.number.toNumber(), hash, scannedAt: Date.now(), registry: at.registry, categories };
+    return { block: header.number.toNumber(), hash, scannedAt: Date.now(), categories };
   } finally {
     clearTimeout(initTimer);
     if (api) await api.disconnect();

@@ -25,7 +25,13 @@ Idle miner capacity sums the calibrated caps of miners with no live reservation.
 
 `app/api/vouchers/route.ts` reads the Testnet campaign and instrument descriptors from finalized runtime storage, then indexes `Assets.Account` and `Holder.BalancesOnHold` for all three instruments at the same finalized hash. Each complete scan reconciles exact integer totals with `Assets.Asset` issuance. Balances use the Testnet voucher denomination of 18 decimal places. The dashboard counts positive-balance addresses and shows a histogram, concentration, the top ten, paginated remaining holders, and lookup by SS58 or hex account ID. Tied balances share a percentile and rank in account-ID order.
 
-The voucher API returns an indexing state during the first scan. Run it in a long-lived Node process so this scan can finish after the initial HTTP response. One scan is shared per process, with paced RPC pages and a one-hour in-memory cache. Refreshes retain the latest complete snapshot, including its finalized block, while the new scan runs. A production deployment with multiple instances should share one indexer across instances.
+The voucher API saves a complete scan as `.data/flop-testnet-vouchers-v1.json` when running locally. The file contains the finalized block and exact balances as integer strings. It is excluded from Git. On restart, the server restores that file before answering wallet requests and verifies the recorded issuance against the stored balances. The first scan with no saved file can take one to two minutes. Later refreshes begin on demand at most once per hour and keep the previous snapshot visible until a new complete scan is saved.
+
+### Deploy on Vercel
+
+1. Import the repository as a Next.js project and keep Fluid Compute enabled. The voucher route uses Next.js `after()` to finish the scan after sending the HTTP response, with up to 300 seconds for the invocation.
+2. Connect a **private** Vercel Blob store and make its `BLOB_READ_WRITE_TOKEN` available to the deployment. The server reads and writes `flop-testnet-vouchers-v1.json` in the store. It uses a conditional lease in the same store to coordinate scans across instances.
+3. To make the first deployment show data immediately, upload a completed local `.data/flop-testnet-vouchers-v1.json` to the connected private store at the root with the same filename. With an empty store, the first visitor triggers the initial scan. After that, the JSON survives function restarts and deployments.
 
 Network reference: https://github.com/flop-labs/network/blob/main/networks/testnet.md
 Explorer: https://testnet.flopscan.io

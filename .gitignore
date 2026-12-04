@@ -3,6 +3,7 @@
 /out/
 /coverage/
 /.vercel/
+/.data/
 *.tsbuildinfo
 next-env.d.ts
 *.log
