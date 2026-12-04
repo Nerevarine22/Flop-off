@@ -87,6 +87,7 @@ export function VoucherDistribution() {
   const rows = data?.wallets ?? [];
   const hasHolders = !!data?.summary.holders;
   const hasRows = rows.length > 0;
+  const zeroBlockRewardSupply = data?.category === 'miner-block-rewards' && data.summary.total === '0';
   const busy = state === 'loading' || state === 'indexing' || !!data?.refreshing || (!data && state !== 'error');
   const showPlaceholder = !data && busy;
   function changePage(nextPage: number) {
@@ -173,7 +174,13 @@ export function VoucherDistribution() {
                   </li>
                 ))}
               </ul>
-            </> : data && <p className="muted voucher-empty">No outstanding vouchers in this category.</p>}
+            </> : data && (
+              <p className="muted voucher-empty">
+                {zeroBlockRewardSupply
+                  ? 'On-chain supply is 0 at this finalized block. Miner Inference vouchers are tracked in a separate tab.'
+                  : 'No outstanding vouchers in this category.'}
+              </p>
+            )}
           </div>
         </div>
 
@@ -214,7 +221,9 @@ export function VoucherDistribution() {
             ))}
             {!hasRows && (
               <tr><td colSpan={4} className="voucher-table-message">
-                {data ? 'No positive-balance wallets at this block.'
+                {data ? (zeroBlockRewardSupply
+                  ? 'No wallets hold block reward vouchers at this finalized block.'
+                  : 'No positive-balance wallets at this block.')
                   : state === 'error' ? 'Wallet rankings are unavailable.' : 'Loading wallet rankings…'}
                 {showPlaceholder && (
                   <div className="voucher-loading-rows" aria-hidden="true"><i /><i /><i /></div>
