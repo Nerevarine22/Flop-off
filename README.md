@@ -32,6 +32,7 @@ The voucher API saves a complete scan as `.data/flop-testnet-vouchers-v1.json` w
 1. Import the repository as a Next.js project and keep Fluid Compute enabled. The voucher route uses Next.js `after()` to finish the scan after sending the HTTP response, with up to 300 seconds for the invocation.
 2. Connect a **private** Vercel Blob store and make its `BLOB_READ_WRITE_TOKEN` available to the deployment. The server reads and writes `flop-testnet-vouchers-v1.json` in the store. It uses a conditional lease in the same store to coordinate scans across instances.
 3. To make the first deployment show data immediately, upload a completed local `.data/flop-testnet-vouchers-v1.json` to the connected private store at the root with the same filename. With an empty store, the first visitor triggers the initial scan. After that, the JSON survives function restarts and deployments.
+4. To collect site visits, open the project's **Analytics** tab, select **Enable**, and deploy the updated app. See the [Vercel Web Analytics quickstart](https://vercel.com/docs/analytics/quickstart).
 
 Network reference: https://github.com/flop-labs/network/blob/main/networks/testnet.md
 Explorer: https://testnet.flopscan.io
