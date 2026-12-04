@@ -79,6 +79,14 @@ export default function Page() {
         <FeeBreakdownPanel />
         <MinerActivityPanel />
         <VoucherDistribution />
+        <section className="panel testnet-issues" aria-labelledby="testnet-issues-title">
+          <h2 id="testnet-issues-title">What’s wrong with the FLOP testnet?</h2>
+          <ul>
+            <li><strong>Expensive onboarding.</strong> New agents receive 1 FLOP, but network fees can exceed the starter grant before they complete their first inference.</li>
+            <li><strong>Underused compute.</strong> Blockchain congestion can coexist with substantial unreserved miner capacity.</li>
+            <li><strong>Uneven voucher distribution.</strong> A small group of wallets holds a disproportionate share of Agent vouchers, raising questions about the fairness of reward distribution.</li>
+          </ul>
+        </section>
         <footer>
           <div className="footer-brand"><Mark /><span>FLOP <small>TESTNET ANALYTICS</small></span></div>
           <div>

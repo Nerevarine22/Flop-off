@@ -459,3 +459,26 @@ th{background:#111722;color:#91a0b2}th,td,.info-line,.table-footer{border-color:
   .miner-icon { padding: 6px; }
   .miner-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+
+.testnet-issues {
+  margin-top: 28px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.testnet-issues h2 {
+  margin: 0 0 14px;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: clamp(21px, 2.6vw, 27px);
+}
+
+.testnet-issues ul {
+  max-width: 80ch;
+  padding-inline-start: 18px;
+  list-style: square;
+  color: #b6c3d5;
+  line-height: 1.6;
+}
+
+.testnet-issues li + li { margin-top: 8px; }
+.testnet-issues li::marker { color: #00bad8; }
+.testnet-issues strong { color: #eaf4ff; }
