@@ -109,7 +109,7 @@ export function VoucherDistribution() {
     <section className="panel breakdown voucher-section" aria-labelledby="voucher-title">
       <div className="panel-top">
         <div>
-          <h2 id="voucher-title">Something is off with the voucher distribution</h2>
+          <h2 id="voucher-title">Voucher Distribution</h2>
           <p className="muted panel-description">On-chain balances and wallet rankings.</p>
         </div>
         <div className="breakdown-status">

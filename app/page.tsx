@@ -47,12 +47,6 @@ export default function Page() {
   }, []);
 
   const fee = live?.channelOpeningFee ?? null;
-  let headline = 'FLOP Testnet Analytics';
-  if (fee) {
-    headline = fee.exceedsRegistrationThreshold
-      ? 'Something is off with the FLOP testnet'
-      : 'FLOP testnet is back to normal';
-  }
 
   return (
     <>
@@ -71,7 +65,7 @@ export default function Page() {
       <main id="overview">
         <div className="intro">
           <div>
-            <h1 aria-live="polite">{headline}</h1>
+            <h1>FLOP Testnet Onboarding Status</h1>
             <p>Live estimates and finalized transaction fees on FLOP Testnet.</p>
           </div>
         </div>

@@ -214,6 +214,43 @@ th{background:#111722;color:#91a0b2}th,td,.info-line,.table-footer{border-color:
   outline-offset: -2px;
 }
 
+.fee-header-help {
+  position: relative;
+  display: inline-flex;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+}
+
+.fee-header-help button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #00c0df;
+  border-radius: 3px;
+}
+
+.fee-header-help button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+.fee-header-help [role="tooltip"] {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 1;
+  width: 11rem;
+  padding: 8px 10px;
+  border: 1px solid #344052;
+  border-radius: 4px;
+  background: #111722;
+  color: #e2eaf5;
+  font: 400 12px/1.45 'DM Sans', sans-serif;
+  letter-spacing: normal;
+  white-space: normal;
+  visibility: hidden;
+}
+
+.fee-header-help:is(:hover, :focus-within) [role="tooltip"]:not([hidden]) { visibility: visible; }
+
 @media (max-width: 650px) {
   .fee-breakdown .panel-top { gap: 12px; flex-wrap: wrap; }
   .fee-breakdown th, .fee-breakdown td { padding-inline: 14px; }

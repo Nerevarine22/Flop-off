@@ -23,6 +23,7 @@ export function FeeBreakdownPanel() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [p95HelpDismissed, setP95HelpDismissed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,7 +83,26 @@ export function FeeBreakdownPanel() {
             <tr>
               <th scope="col">TRANSACTION TYPE</th>
               <th scope="col">MEDIAN FEE</th>
-              <th scope="col">P95 FEE</th>
+              <th scope="col" aria-labelledby="p95-fee-label">
+                <span id="p95-fee-label">P95 FEE</span>
+                <span className="fee-header-help" onPointerEnter={() => setP95HelpDismissed(false)}>
+                  <button
+                    type="button"
+                    aria-label="What is P95 fee?"
+                    aria-describedby="p95-fee-help"
+                    onFocus={() => setP95HelpDismissed(false)}
+                    onClick={() => setP95HelpDismissed(false)}
+                    onKeyDown={event => {
+                      if (event.key === 'Escape') setP95HelpDismissed(true);
+                    }}
+                  >
+                    <CircleHelp size={14} aria-hidden="true" />
+                  </button>
+                  <span id="p95-fee-help" role="tooltip" hidden={p95HelpDismissed}>
+                    At least 95% of successful transactions of this type paid this fee or less.
+                  </span>
+                </span>
+              </th>
               <th scope="col">TRANSACTIONS</th>
               <th scope="col">FAILURE RATE</th>
             </tr>
